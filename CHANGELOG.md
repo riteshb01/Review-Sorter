@@ -4,6 +4,11 @@ All notable changes are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- Contributing guide, security policy, and issue and pull request templates.
+
 ## [1.0.0] - 2026-11-23
 
 ### Added

@@ -20,7 +20,7 @@ def get_platform() -> Platform:
         from review_sorter.platforms.macos import MacOSPlatform
 
         return MacOSPlatform()
-   
+
     if sys.platform == "win32":
         from review_sorter.platforms.windows import WindowsPlatform
 

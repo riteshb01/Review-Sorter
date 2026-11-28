@@ -30,6 +30,7 @@ def test_default_template_round_trips(tmp_path: Path) -> None:
 
 def test_config_values_are_parsed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))  # what expanduser reads on Windows
     path = tmp_path / "c.toml"
     path.write_text(
         'size_limit_mb = 1000\nexternal_drive_action = "move"\n'

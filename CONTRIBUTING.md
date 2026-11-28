@@ -50,8 +50,8 @@ Use short [Conventional Commit](https://www.conventionalcommits.org/) prefixes:
 ## Reporting bugs
 
 Open an issue using the **Bug report** template. Include your OS, Python version,
-the output of `review-sorter --version` and `review-sorter doctor`, and the
-relevant lines from the log file (see "Files it creates" in the README).
+the output of `review-sorter --version` and `review-sorter doctor`, and any
+relevant lines from the log file (its path is printed by `review-sorter doctor`).
 
 ## Security
 

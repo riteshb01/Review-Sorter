@@ -51,5 +51,5 @@ body:
     id: logs
     attributes:
       label: Relevant log lines
-      description: See "Files it creates" in the README for where the log lives. Remove anything private.
+      description: Run `review-sorter doctor` to see where the log file lives. Remove anything private.
       render: text

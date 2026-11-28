@@ -9,33 +9,25 @@
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)
 ![Platforms](https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey.svg)
 
-Large files pile up quietly: installers in Downloads, old backups in Documents,
-video exports on the Desktop, footage on a USB stick. Review Sorter finds anything
-over 500 MB and gathers it into one **Review** folder on your Desktop so you can
-decide what to keep. Nothing is ever deleted, and every move can be undone.
-
 ```
 Desktop/Review/
-├── Internet Downloads/      big files you downloaded from the web
+├── Internet Downloads/      big files downloaded from the web
 ├── Documents/               big files from Documents, Desktop, Movies, Music, Pictures
 ├── External Drives/
-│   └── My USB/              copies of big files found on external drives
+│   └── My USB/              copies of big files found on USB / external drives
 └── READ ME.txt
 ```
 
-Built for **macOS** and **Windows**. Pure Python standard library, no runtime
-dependencies on Python 3.11+.
-
 ## Quick start
 
-Requires Python 3.10 or newer. Copy and paste:
+Requires Python 3.10+. Copy and paste:
 
 ```bash
 pipx install git+https://github.com/riteshb01/Review-Sorter.git
 review-sorter scan
 ```
 
-`scan` only reports; it never changes anything. When the list looks right:
+`scan` only previews; it changes nothing. When the list looks right:
 
 ```bash
 review-sorter run                 # collect everything on the list
@@ -47,15 +39,15 @@ review-sorter doctor              # check folders and permissions
 ```
 
 <details>
-<summary>No pipx? Other ways to install</summary>
+<summary>Other ways to install</summary>
 
-With plain pip:
+With pip:
 
 ```bash
 python3 -m pip install --user git+https://github.com/riteshb01/Review-Sorter.git
 ```
 
-From a local clone:
+From source:
 
 ```bash
 git clone https://github.com/riteshb01/Review-Sorter.git
@@ -63,156 +55,69 @@ cd Review-Sorter
 python3 -m pip install .
 ```
 
-Get pipx with `brew install pipx` (macOS) or `py -m pip install --user pipx` (Windows),
-then run `pipx ensurepath`.
-
 </details>
 
-## What gets collected
+## What it collects — and what it leaves alone
 
-| Location | Rule |
+| Scanned location | Rule |
 | --- | --- |
-| Downloads | Files over the limit, plus whole top-level folders over the limit (e.g. an unzipped archive) |
-| Documents, Desktop, Movies/Videos, Music, Pictures | Files over the limit |
-| External drives | Files and top-level folders over the limit. **Copied** by default so nothing is lost if you unplug the drive |
-| Any folder | A file marked by the OS as downloaded from the internet goes to `Internet Downloads`, wherever it was found |
+| Downloads | Files and unzipped folders over 500 MB |
+| Documents, Desktop, Movies/Videos, Music, Pictures | Files over 500 MB |
+| USB & external drives | **Copied** (not moved) by default so unplugging the drive never loses anything |
+| Anywhere | Files downloaded from the internet go into `Internet Downloads/` |
 
-Internet origin comes from the OS: the `com.apple.quarantine` / `kMDItemWhereFroms`
-attributes on macOS, and the Mark-of-the-Web `Zone.Identifier` stream on Windows.
+**Always skipped:**
+- System and app folders, `.app` bundles, photo/video libraries, and VM images
+- Code projects (`.git`, `package.json`, `pyproject.toml`, `node_modules`, virtualenvs)
+- In-progress downloads and anything modified in the last 60 seconds
+- Cloud-only iCloud and OneDrive files (won't trigger downloads)
+- Read-only disks, installer `.dmg` volumes, network shares, and Time Machine backups
+- Anything you previously restored
 
-## What is never touched
-
-- OS and application locations: `~/Library`, `/System`, `/Applications`,
-  `C:\Windows`, `Program Files`, `AppData`, `ProgramData`
-- App bundles and libraries: `.app`, `.photoslibrary`, `.fcpbundle`, VM images, and so on
-- Code projects: any folder with `.git`, `package.json`, `pyproject.toml`, etc.,
-  plus `node_modules` and virtual environments
-- Hidden files, Office lock files (`~$...`)
-- Downloads still in progress (`.crdownload`, `.part`, `.download`, ...) and anything
-  modified in the last 60 seconds
-- iCloud and OneDrive **online-only** files (reading them would start a download)
-- Read-only volumes (mounted installer `.dmg` files), network shares, Time Machine disks,
-  optical and network drives on Windows
-- Anything you previously restored: putting it back tells Review Sorter you want to keep it
-
-## Safety guarantees
+## Safety
 
 - **No deletes, no overwrites.** Name clashes become `file (1).iso`.
-- **Verified transfers.** Moves on the same disk are atomic renames. Across disks the
-  file is copied under a temporary `.rs-partial` name, its size is checked, and only
-  then is the original removed. If the original can't be removed, both are kept and
-  you are told.
-- **Free-space guard.** A copy never leaves less than 2 GB (configurable) free.
-- **Full undo.** Every item is recorded in a local SQLite ledger with its original path.
-- **One run at a time.** An OS file lock stops a scheduled run and a manual run overlapping.
-- **Unplugged drives.** Restoring to a drive that isn't connected fails cleanly instead of
-  recreating folders on the wrong disk.
+- **Verified transfers.** Cross-disk moves verify the copy before removing the original, and never leave less than 2 GB free.
+- **Full undo.** Every move is saved with its original path so `restore` puts it right back. Restoring to an unplugged drive fails safely instead of writing to the wrong disk.
 
-## Configuration
+## Automatic background runs
 
 ```bash
-review-sorter config init     # write a commented config file
-review-sorter config path     # where it lives
-review-sorter config show     # effective settings
-```
-
-| Setting | Default | Meaning |
-| --- | --- | --- |
-| `size_limit_mb` | `500` | Collect items larger than this |
-| `settle_seconds` | `60` | Skip items modified more recently than this |
-| `watch_interval_minutes` | `30` | Interval for `watch` and the background schedule |
-| `review_dir` | `Desktop/Review` | Where collected items go |
-| `include_desktop`, `include_media_folders` | `true` | Extra locations to scan |
-| `scan_external_drives` | `true` | Scan USB / external drives |
-| `external_drive_action` | `"copy"` | `"copy"` keeps the original on the drive, `"move"` frees space on it |
-| `include_fixed_drives` | `false` | Windows: treat internal secondary disks (`D:`) as external |
-| `extra_folders`, `exclude` | `[]` | Additional folders to scan / never touch |
-| `min_free_space_mb` | `2048` | Free-space safety margin for copies |
-| `notifications` | `true` | Desktop notification after a run that collected something |
-
-Config file location: `~/Library/Application Support/ReviewSorter/config.toml` on macOS,
-`%APPDATA%\ReviewSorter\config.toml` on Windows.
-
-## Running in the background
-
-```bash
-review-sorter schedule install --interval 60
+review-sorter schedule install --interval 60   # run every 60 minutes
 review-sorter schedule status
 review-sorter schedule remove
 ```
 
-- **macOS** installs a per-user LaunchAgent (`~/Library/LaunchAgents/com.reviewsorter.agent.plist`).
-  macOS privacy protection blocks background processes from Desktop, Documents and
-  Downloads until you allow it: open **System Settings → Privacy & Security → Full Disk
-  Access** and add the Python executable shown by `review-sorter doctor`.
-- **Windows** creates a Task Scheduler task named `ReviewSorter`, run with `pythonw` so no
-  console window appears.
+On **macOS**, grant Full Disk Access to the Python path shown by `review-sorter doctor` (**System Settings → Privacy & Security → Full Disk Access**) so background runs can read Desktop, Documents, and Downloads.
 
-`review-sorter watch` is the foreground alternative: it rescans on an interval until you press Ctrl+C.
+Prefer a foreground loop instead? Run `review-sorter watch` (Ctrl+C to stop).
 
-## Files it creates
-
-| | macOS | Windows |
-| --- | --- | --- |
-| Config | `~/Library/Application Support/ReviewSorter/` | `%APPDATA%\ReviewSorter\` |
-| Ledger + lock | `~/Library/Application Support/ReviewSorter/` | `%LOCALAPPDATA%\ReviewSorter\` |
-| Logs (rotated, 5 × 1 MB) | `~/Library/Logs/ReviewSorter/` | `%LOCALAPPDATA%\ReviewSorter\Logs\` |
-
-## Exit codes
-
-| Code | Meaning |
-| --- | --- |
-| 0 | Success |
-| 1 | Finished, but some items failed (details printed and logged) |
-| 2 | Bad arguments or invalid config |
-| 3 | Another run is already in progress |
-| 130 | Interrupted |
-
-`scan --json` and `history --json` give machine-readable output for scripting.
-
-## Architecture
-
-```
-src/review_sorter/
-├── cli.py              argparse commands; the only place that prints or exits
-├── output.py           text / JSON rendering
-├── engine.py           orchestration: scan → transfer → record; restore
-├── scanner.py          walks sources with os.scandir, returns Candidates
-├── rules.py            what may and may not be touched
-├── fsops.py            verified copy / move / remove primitives
-├── ledger.py           SQLite undo log with schema versioning
-├── config.py           TOML config with strict validation
-├── lock.py             single-instance OS file lock
-├── logging_setup.py    rotating file log + console
-├── models.py           Source, Candidate, Category, Action
-└── platforms/
-    ├── base.py         the Platform interface
-    ├── macos.py        /Volumes + mount table, xattrs, SF_DATALESS, launchd, osascript
-    ├── windows.py      Known Folders, drive bus type, Zone.Identifier, placeholders, schtasks
-    └── generic.py      Linux fallback for development and CI
-```
-
-The engine never touches the OS directly; everything OS-specific goes through
-`Platform`. Tests use a `FakePlatform` rooted in a temp folder, so the full flow is
-tested on every OS without touching your real files.
-
-## Development
+## Configuration
 
 ```bash
-python -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
-pip install -e ".[dev]"
-pytest --cov
-ruff check src tests && ruff format --check src tests
-mypy --platform darwin && mypy --platform win32
+review-sorter config init     # create a commented config.toml
+review-sorter config path     # print config file path
+review-sorter config show     # print active settings
 ```
 
-CI runs the suite on macOS, Windows and Ubuntu for Python 3.10 to 3.13.
+| Setting | Default | Description |
+| --- | --- | --- |
+| `size_limit_mb` | `500` | Minimum size to collect |
+| `review_dir` | `Desktop/Review` | Destination folder |
+| `external_drive_action` | `"copy"` | `"copy"` keeps originals on external drives; `"move"` frees space |
+| `scan_external_drives` | `true` | Include USB / external drives |
+| `include_desktop`, `include_media_folders` | `true` | Scan Desktop and Movies/Music/Pictures |
+| `include_fixed_drives` | `false` | Windows: also scan secondary internal drives (`D:`) |
+| `extra_folders`, `exclude` | `[]` | Extra paths to scan or ignore |
+| `settle_seconds` | `60` | Skip files modified within this window |
+| `watch_interval_minutes` | `30` | Default interval for `watch` and `schedule` |
+| `min_free_space_mb` | `2048` | Minimum free disk space to keep when copying |
+| `notifications` | `true` | Show a desktop notification when items are collected |
 
 ## Contributing
 
-Bug reports, ideas and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md)
-for setup and the checks to run, and [SECURITY.md](SECURITY.md) for reporting security problems privately.
+Bug reports, ideas, and pull requests are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
 
 ## License
 
-[MIT](LICENSE). Use it, change it, ship it.
+[MIT](LICENSE)

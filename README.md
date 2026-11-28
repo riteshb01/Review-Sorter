@@ -208,6 +208,11 @@ mypy --platform darwin && mypy --platform win32
 
 CI runs the suite on macOS, Windows and Ubuntu for Python 3.10 to 3.13.
 
+## Contributing
+
+Bug reports, ideas and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md)
+for setup and the checks to run, and [SECURITY.md](SECURITY.md) for reporting security problems privately.
+
 ## License
 
 [MIT](LICENSE). Use it, change it, ship it.
